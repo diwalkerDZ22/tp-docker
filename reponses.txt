@@ -1,0 +1,93 @@
+Q1 : docker cherche la derniere image docker de hello-world mais ne la trouve pas, le client docker contacte le daemon docker qui recupere l'ímage hello-world du HUB docker, cree un nouveau container a partir de cette image, et partage la sortie au client docker pour la renvoyer au terminal
+
+Q2: -i permet au conteneur de recevoir les entrees clavier de lútilisateur, -t associe un terminal au conteneur, il peut recevoir des commandes et afficher des sorties. ENsemble elles creent un terminal fonctionnel
+
+Q3 : Avec la commande docker run -it ubuntu bash , on associe au conteneur le processus principal bash, il en a besoin pour tourner, a sa fermeture, le conteneur se ferme aussi.
+
+Q4 : Le conteneur dispose d'une couche ecriture sauvegardé dans le disque, a sa fermeture elle reste, tant que le conteneur n'est pas supprime avec docker rm
+
+Q5 : non il n'esxiste plus, en supprimant le conteneur on supprime son espace disque
+
+Q6 : l'option --rm permet de supprimer le conteneur a sa fermeture, on le trouve plus avec docker ps -a
+
+Q7 : IP du conteneur : 172.17.0.2 / mapping de ports : port 8080 de l'hôte → port 80/tcp du conteneur
+
+Q8 : docker run cree et demarre un nouveau conteneur, docker exec execute une commande dans un conteneur deja en cours d'execution
+
+Q9 : Non. La modification était stockée dans la couche en écriture du conteneur, supprimée avec docker rm. Le nouveau conteneur est créé à partir de l'image nginx d'origine, qui n'a pas changé. Les données d'un conteneur sont donc éphémères : pour les garder, il faut utiliser un volume ou un bind mount.
+
+Q10 : sans -it le programme n'a pas d'entree clavier, le input() plante (EOFError) et le conteneur s'arrete direct, on le voit Exited dans docker ps -a
+
+Q11 : l'image c'est le modele en lecture seule, le conteneur c'est une instance de l'image qui tourne avec sa propre couche ecriture
+
+
+Exercice 2
+
+Q1 : le fichier etait dans la couche ecriture du conteneur, supprimé avec docker rm, le nouveau conteneur part de l'image alpine de base
+
+Q2 : oui, le fichier est dans le volume et pas dans le conteneur, le volume reste meme si le conteneur est supprimé
+
+Q3 : un conteneur qui ecrit des logs dans le volume et un autre qui les lit pour les analyser
+
+Q4 : oui, avec le bind mount c'est le meme dossier que sur l'hote donc nginx lit directement le fichier modifié
+
+Q5 : le dossier est monté en :ro (lecture seule) donc on peut pas ecrire dedans
+
+Q6 :
+volume nommé : géré par docker, stocké dans /var/lib/docker/volumes, pour persister des données (bdd)
+bind mount : géré par nous, n'importe quel dossier de l'hote, pour le dev (modifier le code en direct)
+
+Q7 : oui, les données de postgres sont dans le volume pgdata qui n'a pas été supprimé, le nouveau conteneur le remonte
+
+Q8 : /var/lib/docker/volumes/pgdata/_data (dans la VM de docker desktop)
+
+Sauvegarde : docker run --rm -v pgdata:/data -v "$(pwd)":/backup alpine tar czf /backup/pgdata.tgz -C /data .
+
+
+Exercice 3
+
+Q1 : bridge : reseau par defaut, IP privée et NAT vers l'exterieur / host : le conteneur utilise le reseau de l'hote directement / none : pas de reseau
+
+Q2 : le bridge par defaut n'a pas de DNS, les conteneurs se connaissent que par IP
+
+Q3 : sur un reseau crée par l'utilisateur docker a un DNS interne qui resout les noms des conteneurs
+
+Q4 : les deux conteneurs sont sur le meme reseau tp-net, publier un port c'est seulement pour l'acces depuis l'hote
+
+Q5 : non, aucun port n'est publié donc nginx est joignable seulement depuis tp-net
+
+Q6 : par nom c'est entre conteneurs du meme reseau (port interne), par port publié c'est depuis l'hote
+
+Q7 : separer les services, par ex la bdd accessible seulement par l'api, si un conteneur est compromis il atteint pas les autres
+
+Schema : intrus (autre-net) ---X--- web (tp-net)  -> apres network connect le ping marche, apres disconnect il echoue
+
+
+Exercice 4
+
+Q1 : pour profiter du cache, si on change que le code docker refait pas le pip install
+
+Q2 : oui, down supprime pas le volume redis-data
+
+Q3 : non il repart a 1, -v supprime les volumes donc les données de redis
+
+Q4 : compose crée un reseau ex4_default, web trouve redis par son nom de service grace au DNS de docker
+
+Q5 : le 2eme web demarre pas, le port 5000 de l'hote est deja pris par le premier
+
+
+Exercice 5
+
+Q1 : le proxy est le seul point d'entrée, l'api a pas besoin d'etre exposée directement
+
+Q2 : depends_on attend juste que le conteneur demarre pas que postgres soit pret, service_healthy attend que le pg_isready reussisse
+
+Q3 : oui apres down (volume gardé), non apres down -v. Les 2 taches reviennent car la base est vide et init.sql est réexecuté
+
+Q4 : api depuis frontend ca marche / db depuis frontend echoue / proxy depuis backend echoue, chaque service voit que les reseaux ou il est
+
+Q5 : "db", localhost c'est le conteneur adminer lui meme pas la base
+
+Q6 : pendant la panne l'api renvoie 503 (base indisponible), apres le start db ca remarche tout seul
+
+Q7 : pour pas mettre les mots de passe en dur dans le compose, le .env on le met dans le .gitignore
